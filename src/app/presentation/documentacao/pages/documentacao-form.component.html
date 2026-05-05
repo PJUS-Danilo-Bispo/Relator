@@ -1,0 +1,529 @@
+<div class="page">
+  <header class="page__header">
+    <button mat-icon-button routerLink="/documentacoes" matTooltip="Voltar">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <h1>{{ tituloPagina }}</h1>
+  </header>
+
+  <mat-card class="form-card">
+    <form [formGroup]="form" (ngSubmit)="salvar()" class="form" novalidate>
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Título</mat-label>
+        <input
+          matInput
+          type="text"
+          formControlName="titulo"
+          placeholder="Informe o título"
+          maxlength="200"
+          autocomplete="off"
+        />
+        <mat-error *ngIf="form.controls.titulo.hasError('required')">
+          Título é obrigatório.
+        </mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Observação</mat-label>
+        <textarea
+          matInput
+          formControlName="observacao"
+          rows="3"
+          maxlength="1000"
+          placeholder="Observações adicionais (opcional)"
+        ></textarea>
+      </mat-form-field>
+
+      <div class="grid-datas">
+        <mat-form-field appearance="outline">
+          <mat-label>Data prev. início</mat-label>
+          <input
+            matInput
+            [matDatepicker]="dpInicio"
+            formControlName="dataInicio"
+            placeholder="dd/mm/aaaa"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="dpInicio"></mat-datepicker-toggle>
+          <mat-datepicker #dpInicio></mat-datepicker>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Data fim</mat-label>
+          <input
+            matInput
+            [matDatepicker]="dpFim"
+            formControlName="dataFim"
+            placeholder="dd/mm/aaaa"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="dpFim"></mat-datepicker-toggle>
+          <mat-datepicker #dpFim></mat-datepicker>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Previsão de homologação</mat-label>
+          <input
+            matInput
+            [matDatepicker]="dpHomolog"
+            formControlName="previsaoHomologacao"
+            placeholder="dd/mm/aaaa"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="dpHomolog"></mat-datepicker-toggle>
+          <mat-datepicker #dpHomolog></mat-datepicker>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Previsão de produção</mat-label>
+          <input
+            matInput
+            [matDatepicker]="dpProd"
+            formControlName="previsaoProducao"
+            placeholder="dd/mm/aaaa"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="dpProd"></mat-datepicker-toggle>
+          <mat-datepicker #dpProd></mat-datepicker>
+        </mat-form-field>
+      </div>
+
+      <div class="periodo-erro" *ngIf="form.hasError('periodoInvalido') && (form.controls.dataFim.touched || form.controls.dataInicio.touched)">
+        Data fim não pode ser anterior à Data prev. início.
+      </div>
+      <div class="periodo-erro" *ngIf="form.hasError('homologacaoDentroDoPeriodo') && form.controls.previsaoHomologacao.touched">
+        Previsão de homologação não pode estar dentro do período de prev. início e fim.
+      </div>
+      <div class="periodo-erro" *ngIf="form.hasError('producaoAntesDaHomologacao') && form.controls.previsaoProducao.touched">
+        Previsão de produção não pode ser anterior à Previsão de homologação.
+      </div>
+
+      <label class="editor-label">Detalhamento</label>
+      <p class="hint">
+        Cada bloco abaixo é um trecho do detalhamento. Arraste pelo
+        <mat-icon class="inline-ico">drag_indicator</mat-icon> para reordenar.
+      </p>
+
+      <div class="layout-toggle-info">
+        <span class="hint-line">
+          Use o toggle de layout dentro de cada bloco para alternar entre lista e grade dos itens.
+        </span>
+      </div>
+
+      <div
+        cdkDropList
+        class="blocos-list"
+        cdkDropListOrientation="vertical"
+        (cdkDropListDropped)="moverBloco($event)"
+      >
+        <div
+          *ngFor="let bloco of blocos.controls; let bi = index; trackBy: trackBloco"
+          cdkDrag
+          class="bloco"
+          [formGroup]="bloco"
+        >
+          <div class="bloco__header">
+            <button
+              mat-icon-button
+              type="button"
+              cdkDragHandle
+              matTooltip="Arrastar"
+              class="drag-handle"
+            >
+              <mat-icon>drag_indicator</mat-icon>
+            </button>
+            <span class="bloco__titulo">Bloco {{ bi + 1 }}</span>
+            <span class="spacer"></span>
+
+            <mat-button-toggle-group
+              [value]="getLayout(bi)"
+              (change)="setLayout(bi, $event.value)"
+              class="layout-toggle-mini"
+              aria-label="Layout dos itens"
+            >
+              <mat-button-toggle value="lista" matTooltip="Itens em lista">
+                <mat-icon>view_agenda</mat-icon>
+              </mat-button-toggle>
+              <mat-button-toggle value="grade" matTooltip="Itens em grade">
+                <mat-icon>grid_view</mat-icon>
+              </mat-button-toggle>
+            </mat-button-toggle-group>
+
+            <mat-form-field
+              *ngIf="getLayout(bi) === 'grade'"
+              appearance="outline"
+              class="col-select"
+              subscriptSizing="dynamic"
+            >
+              <mat-label>Colunas</mat-label>
+              <mat-select
+                [value]="getColunas(bi)"
+                (selectionChange)="setColunas(bi, $event.value)"
+              >
+                <mat-option *ngFor="let n of opcoesColunas" [value]="n">
+                  {{ n }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <button
+              mat-icon-button
+              type="button"
+              matTooltip="Duplicar bloco"
+              (click)="duplicarBloco(bi)"
+            >
+              <mat-icon>content_copy</mat-icon>
+            </button>
+
+            <button
+              mat-icon-button
+              color="warn"
+              type="button"
+              matTooltip="Remover bloco"
+              (click)="removerBloco(bi)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+
+          <div class="editor-wrapper">
+            <ckeditor
+              [editor]="Editor"
+              formControlName="conteudo"
+              [config]="editorConfig"
+            ></ckeditor>
+          </div>
+
+          <div
+            class="checklist"
+            [class.checklist--grade]="getLayout(bi) === 'grade'"
+            [style.grid-template-columns]="
+              getLayout(bi) === 'grade'
+                ? 'repeat(' + getColunas(bi) + ', minmax(0, 1fr))'
+                : null
+            "
+            formArrayName="checklist"
+            cdkDropList
+            (cdkDropListDropped)="moverItem(bi, $event)"
+          >
+            <div
+              *ngFor="let item of checklist(bi).controls; let ii = index; trackBy: trackItem"
+              class="checklist__item-wrapper"
+              [formGroup]="item"
+              cdkDrag
+              cdkDragLockAxis="y"
+            >
+              <div class="checklist__item" [ngSwitch]="item.controls.tipo.value">
+                <button
+                  mat-icon-button
+                  type="button"
+                  cdkDragHandle
+                  matTooltip="Arrastar"
+                  class="item-drag-handle"
+                >
+                  <mat-icon>drag_indicator</mat-icon>
+                </button>
+                <ng-container *ngSwitchCase="'radio'">
+                  <mat-radio-button
+                    [name]="'radio-bloco-' + bi"
+                    [checked]="item.controls.feito.value"
+                    (change)="selecionarRadio(bi, ii)"
+                    color="primary"
+                  ></mat-radio-button>
+                  <mat-form-field appearance="outline" class="checklist__input">
+                    <input
+                      matInput
+                      formControlName="texto"
+                      placeholder="Opção (radio)"
+                      maxlength="300"
+                    />
+                  </mat-form-field>
+                </ng-container>
+
+                <ng-container *ngSwitchCase="'texto'">
+                  <mat-icon class="item-tipo-ico">notes</mat-icon>
+                  <mat-form-field appearance="outline" class="checklist__input">
+                    <input
+                      matInput
+                      formControlName="texto"
+                      placeholder="Texto livre"
+                      maxlength="2000"
+                    />
+                  </mat-form-field>
+                </ng-container>
+
+                <ng-container *ngSwitchCase="'editor'">
+                  <mat-icon class="item-tipo-ico">edit_note</mat-icon>
+                  <div class="item-editor-inline">
+                    <ckeditor
+                      [editor]="Editor"
+                      [config]="editorConfig"
+                      [data]="item.controls.texto.value"
+                      (change)="item.controls.texto.setValue($any($event).editor.getData())"
+                    ></ckeditor>
+                  </div>
+                </ng-container>
+
+                <ng-container *ngSwitchDefault>
+                  <mat-checkbox formControlName="feito"></mat-checkbox>
+                  <mat-form-field appearance="outline" class="checklist__input">
+                    <input
+                      matInput
+                      formControlName="texto"
+                      placeholder="Item da checklist"
+                      maxlength="300"
+                    />
+                  </mat-form-field>
+                </ng-container>
+
+                <button
+                  mat-icon-button
+                  type="button"
+                  matTooltip="Adicionar observação"
+                  (click)="adicionarAnexo(bi, ii, 'observacao')"
+                >
+                  <mat-icon>sticky_note_2</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  matTooltip="Adicionar editor"
+                  (click)="adicionarAnexo(bi, ii, 'editor')"
+                >
+                  <mat-icon>edit_note</mat-icon>
+                </button>
+
+                <button
+                  *ngIf="podeTerRespostaCondicional(item)"
+                  mat-icon-button
+                  type="button"
+                  [color]="item.controls.respostaHabilitada.value ? 'primary' : ''"
+                  [matTooltip]="
+                    item.controls.respostaHabilitada.value
+                      ? 'Desativar resposta condicional'
+                      : 'Adicionar campo de resposta ao marcar'
+                  "
+                  (click)="toggleRespostaCondicional(bi, ii)"
+                >
+                  <mat-icon>question_answer</mat-icon>
+                </button>
+
+                <button
+                  mat-icon-button
+                  color="warn"
+                  type="button"
+                  matTooltip="Remover item"
+                  (click)="removerItem(bi, ii)"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+
+              <!-- Configuração da resposta condicional (visível somente quando habilitada) -->
+              <div
+                class="resposta-cond"
+                *ngIf="podeTerRespostaCondicional(item) && item.controls.respostaHabilitada.value"
+              >
+                <div class="resposta-cond__header">
+                  <mat-icon class="resposta-cond__icon">question_answer</mat-icon>
+                  <span class="resposta-cond__label">
+                    Resposta condicional
+                    <small>— exibida ao respondente quando este item for marcado</small>
+                  </span>
+                  <span class="spacer"></span>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [matTooltip]="
+                      item.controls.respostaTipo.value === 'editor'
+                        ? 'Trocar para texto simples'
+                        : 'Trocar para editor (rich text)'
+                    "
+                    (click)="trocarTipoResposta(bi, ii)"
+                  >
+                    <mat-icon>swap_horiz</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    color="warn"
+                    type="button"
+                    matTooltip="Remover resposta condicional"
+                    (click)="toggleRespostaCondicional(bi, ii)"
+                  >
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                </div>
+
+                <div class="resposta-cond__campos">
+                  <mat-form-field appearance="outline" class="resposta-cond__rotulo">
+                    <mat-label>Rótulo do campo (opcional)</mat-label>
+                    <input
+                      matInput
+                      formControlName="respostaLabel"
+                      placeholder="Ex.: Justifique sua escolha"
+                      maxlength="120"
+                    />
+                  </mat-form-field>
+
+                  <mat-form-field
+                    *ngIf="item.controls.respostaTipo.value === 'texto'"
+                    appearance="outline"
+                    class="resposta-cond__pre"
+                  >
+                    <mat-label>Resposta pré-definida (opcional)</mat-label>
+                    <textarea
+                      matInput
+                      rows="2"
+                      formControlName="respostaPredefinida"
+                      placeholder="Texto sugerido — o respondente poderá editar"
+                      maxlength="2000"
+                    ></textarea>
+                  </mat-form-field>
+
+                  <div
+                    *ngIf="item.controls.respostaTipo.value === 'editor'"
+                    class="resposta-cond__editor"
+                  >
+                    <label class="resposta-cond__editor-label">
+                      Resposta pré-definida (opcional)
+                    </label>
+                    <ckeditor
+                      [editor]="Editor"
+                      [config]="editorConfig"
+                      [data]="item.controls.respostaPredefinida.value"
+                      (change)="
+                        atualizarRespostaPredefinida(
+                          bi,
+                          ii,
+                          $any($event).editor.getData()
+                        )
+                      "
+                    ></ckeditor>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="anexo"
+                *ngFor="let anexo of anexos(bi, ii).controls; let ai = index; trackBy: trackAnexo"
+              >
+                <div class="anexo__header">
+                  <mat-icon class="anexo__icon">
+                    {{ anexo.controls.tipo.value === 'editor' ? 'edit_note' : 'sticky_note_2' }}
+                  </mat-icon>
+                  <span class="anexo__label">
+                    {{ anexo.controls.tipo.value === 'editor' ? 'Detalhamento (rich text)' : 'Observação' }}
+                    <small class="anexo__num">#{{ ai + 1 }}</small>
+                  </span>
+                  <span class="spacer"></span>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    matTooltip="Trocar tipo"
+                    (click)="trocarTipoAnexo(bi, ii, ai)"
+                  >
+                    <mat-icon>swap_horiz</mat-icon>
+                  </button>
+                  <button
+                    mat-icon-button
+                    color="warn"
+                    type="button"
+                    matTooltip="Remover anexo"
+                    (click)="removerAnexo(bi, ii, ai)"
+                  >
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                </div>
+
+                <ng-container [ngSwitch]="anexo.controls.tipo.value">
+                  <mat-form-field
+                    *ngSwitchCase="'observacao'"
+                    appearance="outline"
+                    class="anexo__obs"
+                  >
+                    <mat-label>Observação</mat-label>
+                    <textarea
+                      matInput
+                      rows="3"
+                      [value]="anexo.controls.conteudo.value"
+                      (input)="atualizarConteudoAnexo(bi, ii, ai, $any($event.target).value)"
+                      maxlength="2000"
+                    ></textarea>
+                  </mat-form-field>
+
+                  <div *ngSwitchCase="'editor'" class="anexo__editor">
+                    <ckeditor
+                      [editor]="Editor"
+                      [config]="editorConfig"
+                      [data]="anexo.controls.conteudo.value"
+                      (change)="atualizarConteudoAnexo(bi, ii, ai, $any($event).editor.getData())"
+                    ></ckeditor>
+                  </div>
+                </ng-container>
+              </div>
+            </div>
+
+            <div class="add-item-row">
+              <button
+                mat-stroked-button
+                type="button"
+                color="primary"
+                (click)="adicionarItem(bi, 'checkbox')"
+              >
+                <mat-icon>add_task</mat-icon>
+                Checklist
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                color="accent"
+                (click)="adicionarItem(bi, 'radio')"
+              >
+                <mat-icon>radio_button_checked</mat-icon>
+                Radio
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="adicionarItem(bi, 'texto')"
+              >
+                <mat-icon>notes</mat-icon>
+                Texto
+              </button>
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="adicionarItem(bi, 'editor')"
+              >
+                <mat-icon>edit_note</mat-icon>
+                Editor
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="add-bloco">
+        <button
+          mat-raised-button
+          type="button"
+          color="accent"
+          (click)="adicionarBloco()"
+        >
+          <mat-icon>add</mat-icon>
+          Adicionar bloco
+        </button>
+      </div>
+
+      <div class="actions">
+        <button type="button" mat-button (click)="cancelar()">Cancelar</button>
+        <button
+          type="submit"
+          mat-raised-button
+          color="primary"
+          [disabled]="carregando"
+        >
+          <mat-icon>save</mat-icon>
+          Salvar
+        </button>
+      </div>
+    </form>
+  </mat-card>
+</div>
+

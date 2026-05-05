@@ -1,0 +1,168 @@
+<div class="page">
+  <header class="page__header">
+    <div>
+      <h1>Documentações</h1>
+      <p class="muted">Sistema de relatórios — armazenado em localStorage</p>
+    </div>
+    <div class="header-actions">
+
+      <button
+        mat-stroked-button
+        color="primary"
+        (click)="exportarBackup()"
+        matTooltip="Baixar arquivo .json com todas as documentações"
+      >
+        <mat-icon>cloud_download</mat-icon>
+        Exportar backup
+      </button>
+
+      <button
+        mat-stroked-button
+        color="primary"
+        (click)="fileInput.click()"
+        matTooltip="Selecionar arquivo .json para importar"
+      >
+        <mat-icon>cloud_upload</mat-icon>
+        Importar backup
+      </button>
+      <input
+        #fileInput
+        type="file"
+        accept="application/json,.json"
+        hidden
+        (change)="importarBackup(fileInput)"
+      />
+
+      <button mat-raised-button color="primary" (click)="novo()">
+        <mat-icon>add</mat-icon>
+        Nova documentação
+      </button>
+    </div>
+  </header>
+
+  <mat-form-field appearance="outline" class="filter">
+    <mat-label>Pesquisar por ID ou título</mat-label>
+    <input
+      matInput
+      [ngModel]="filtro"
+      (ngModelChange)="aplicarFiltro($event)"
+      placeholder="Digite o ID ou parte do título..."
+    />
+    <mat-icon matSuffix>search</mat-icon>
+  </mat-form-field>
+
+  <div class="table-wrapper mat-elevation-z2">
+    <table mat-table [dataSource]="dataSource">
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef>ID</th>
+        <td mat-cell *matCellDef="let d">{{ d.id }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="titulo">
+        <th mat-header-cell *matHeaderCellDef>Título</th>
+        <td mat-cell *matCellDef="let d">{{ d.titulo }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="observacao">
+        <th mat-header-cell *matHeaderCellDef>Observação</th>
+        <td mat-cell *matCellDef="let d" class="ellipsis">{{ d.observacao }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="atualizadoEm">
+        <th mat-header-cell *matHeaderCellDef>Atualizado em</th>
+        <td mat-cell *matCellDef="let d">
+          {{ d.atualizadoEm | date: 'dd/MM/yyyy HH:mm' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="acoes">
+        <th mat-header-cell *matHeaderCellDef class="acoes-col">Ações</th>
+        <td mat-cell *matCellDef="let d" class="acoes-col">
+          <button
+            mat-icon-button
+            color="primary"
+            matTooltip="Editar"
+            (click)="editar(d)"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+
+          <button
+            mat-icon-button
+            matTooltip="Duplicar"
+            (click)="duplicar(d)"
+          >
+            <mat-icon>content_copy</mat-icon>
+          </button>
+
+          <button
+            mat-icon-button
+            matTooltip="Compartilhar link"
+            (click)="compartilhar(d)"
+          >
+            <mat-icon>share</mat-icon>
+          </button>
+
+          <button
+            mat-icon-button
+            matTooltip="Ver respostas"
+            (click)="verRespostas(d)"
+          >
+            <mat-icon>fact_check</mat-icon>
+          </button>
+
+          <button
+            mat-icon-button
+            matTooltip="Exportar"
+            [matMenuTriggerFor]="menuExp"
+          >
+            <mat-icon>download</mat-icon>
+          </button>
+          <mat-menu #menuExp="matMenu">
+            <button mat-menu-item (click)="exportar(d, 'word')">
+              <mat-icon>description</mat-icon>
+              <span>Word (.docx)</span>
+            </button>
+            <button mat-menu-item (click)="exportar(d, 'excel')">
+              <mat-icon>grid_on</mat-icon>
+              <span>Excel (.xlsx)</span>
+            </button>
+            <button mat-menu-item (click)="exportar(d, 'pdf')">
+              <mat-icon>picture_as_pdf</mat-icon>
+              <span>PDF (.pdf)</span>
+            </button>
+            <button mat-menu-item (click)="exportar(d, 'email')">
+              <mat-icon>email</mat-icon>
+              <span>Enviar por e-mail</span>
+            </button>
+          </mat-menu>
+
+          <button
+            mat-icon-button
+            color="warn"
+            matTooltip="Excluir"
+            (click)="deletar(d)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell empty" [attr.colspan]="displayedColumns.length">
+          Nenhuma documentação encontrada.
+        </td>
+      </tr>
+    </table>
+
+    <mat-paginator
+      [pageSizeOptions]="[5, 10, 25]"
+      [pageSize]="10"
+      showFirstLastButtons
+    ></mat-paginator>
+  </div>
+</div>
+

@@ -1,0 +1,20 @@
+<mat-toolbar color="primary" class="app-toolbar">
+  <mat-icon>article</mat-icon>
+  <span class="brand" routerLink="/documentacoes">Relator — Sistema de Documentações</span>
+  <span class="spacer"></span>
+  <a mat-button routerLink="/documentacoes">
+    <mat-icon>list</mat-icon>
+    Listagem
+  </a>
+  <a mat-button routerLink="/documentacoes/novo">
+    <mat-icon>add</mat-icon>
+    Novo
+  </a>
+  <a mat-button routerLink="/configuracoes">
+    <mat-icon>settings</mat-icon>
+    Configurações
+  </a>
+</mat-toolbar>
+
+<main>
+  <router-outlet></router-outlet>

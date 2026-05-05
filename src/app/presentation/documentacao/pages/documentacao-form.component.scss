@@ -1,0 +1,357 @@
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.page__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+  }
+}
+
+.form-card {
+  padding: 24px;
+  display: block;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.full {
+  width: 100%;
+  display: block;
+}
+
+.grid-datas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.periodo-erro {
+  color: #b00020;
+  font-size: 12px;
+  margin: -4px 0 8px;
+}
+
+::ng-deep .full .mat-mdc-form-field-infix {
+  min-height: 48px;
+}
+
+::ng-deep .full input.mat-mdc-input-element,
+::ng-deep .full textarea.mat-mdc-input-element {
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.87);
+  caret-color: #3f51b5;
+}
+
+.editor-label {
+  font-size: 13px;
+  font-weight: 500;
+  margin: 8px 0 4px;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+.editor-wrapper {
+  ::ng-deep .ck-editor__editable_inline {
+    min-height: 220px;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.hint {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.55);
+  margin: 4px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  .inline-ico {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+  }
+}
+
+.layout-toggle-info {
+  margin-bottom: 8px;
+}
+
+.hint-line {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.layout-toggle-mini {
+  margin-right: 4px;
+
+  ::ng-deep .mat-button-toggle-label-content {
+    line-height: 28px !important;
+    padding: 0 8px !important;
+  }
+  ::ng-deep mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+  }
+}
+
+.col-select {
+  width: 90px;
+  margin-right: 4px;
+
+  ::ng-deep .mat-mdc-form-field-infix {
+    min-height: 36px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+}
+
+.blocos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bloco {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fafafa;
+  padding: 12px;
+  transition: box-shadow 0.2s;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  &.cdk-drag-preview {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    background: #fff;
+  }
+
+  &.cdk-drag-placeholder {
+    opacity: 0.4;
+  }
+}
+
+.cdk-drop-list-dragging .bloco:not(.cdk-drag-placeholder) {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.bloco__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.bloco__titulo {
+  font-weight: 500;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.drag-handle {
+  cursor: grab;
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.checklist {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &--grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+}
+
+.checklist__item-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px dashed transparent;
+  background: transparent;
+  border-radius: 6px;
+  transition: background 0.15s;
+
+  &.cdk-drag-preview {
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    padding: 4px 6px;
+  }
+  &.cdk-drag-placeholder {
+    opacity: 0.3;
+  }
+}
+
+.item-drag-handle {
+  cursor: grab;
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.cdk-drop-list-dragging .checklist__item-wrapper:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.checklist__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checklist__input {
+  flex: 1 1 auto;
+  ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+}
+
+.anexo {
+  margin: 4px 0 8px 40px;
+  padding: 8px 12px;
+  border-left: 3px solid #3f51b5;
+  background: #fff;
+  border-radius: 0 6px 6px 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    color: rgba(0, 0, 0, 0.65);
+    font-size: 12px;
+  }
+
+  &__icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &__label {
+    font-weight: 500;
+  }
+
+  &__num {
+    font-weight: 400;
+    color: rgba(0, 0, 0, 0.4);
+    margin-left: 4px;
+  }
+
+  &__obs {
+    width: 100%;
+  }
+
+  &__editor ::ng-deep .ck-editor__editable_inline {
+    min-height: 140px;
+  }
+}
+
+.add-item-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.item-tipo-ico {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.item-editor-inline {
+  flex: 1 1 auto;
+  ::ng-deep .ck-editor__editable_inline {
+    min-height: 120px;
+  }
+}
+
+.add-item-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.add-bloco {
+  display: flex;
+  justify-content: center;
+  margin: 16px 0 8px;
+}
+
+.resposta-cond {
+  margin: 4px 0 12px 36px;
+  padding: 10px 12px;
+  background: #f5faff;
+  border: 1px solid #cfe2ff;
+  border-left: 4px solid #1a73e8;
+  border-radius: 4px;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  &__icon {
+    color: #1a73e8;
+  }
+  &__label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1a3d8f;
+    small {
+      font-weight: 400;
+      color: #555;
+    }
+  }
+  &__campos {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  &__rotulo,
+  &__pre {
+    width: 100%;
+  }
+  &__editor-label {
+    display: block;
+    font-size: 12px;
+    color: #555;
+    margin-bottom: 4px;
+  }
+}

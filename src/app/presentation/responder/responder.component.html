@@ -1,0 +1,170 @@
+<div class="page" *ngIf="!erro; else erroTpl">
+  <ng-container *ngIf="snapshot as s">
+    <header class="page__header">
+      <h1>{{ s.titulo }}</h1>
+      <p class="muted" *ngIf="s.observacao">{{ s.observacao }}</p>
+      <div class="respondente-chip" *ngIf="respondente">
+        <mat-icon>person</mat-icon>
+        <span>
+          <strong>{{ respondente.nome }}</strong> — CPF
+          {{ formatarCpfDisplay(respondente.cpf) }}
+        </span>
+      </div>
+    </header>
+
+    <mat-card class="card">
+      <div class="blocos">
+        <div
+          *ngFor="let bloco of blocos(); let bi = index; trackBy: trackBloco"
+          class="bloco"
+        >
+          <div
+            *ngIf="bloco.conteudo"
+            class="bloco__conteudo ck-content"
+            [innerHTML]="bloco.conteudo"
+          ></div>
+
+          <div
+            class="itens"
+            [class.itens--grade]="bloco.layout === 'grade'"
+            [style.grid-template-columns]="
+              bloco.layout === 'grade'
+                ? 'repeat(' + (bloco.colunas || 2) + ', minmax(0, 1fr))'
+                : null
+            "
+          >
+            <div
+              *ngFor="let item of itensDoBloco(bi); let ii = index; trackBy: trackItem"
+              class="item"
+              [ngSwitch]="item.tipo"
+            >
+              <ng-container *ngSwitchCase="'radio'">
+                <mat-radio-button
+                  [name]="'radio-bloco-' + bi"
+                  [checked]="item.feito"
+                  (change)="selecionarRadio(bi, ii)"
+                  color="primary"
+                >
+                  {{ item.texto }}
+                </mat-radio-button>
+              </ng-container>
+
+              <ng-container *ngSwitchCase="'texto'">
+                <mat-form-field appearance="outline" class="full">
+                  <mat-label>{{ item.texto || 'Resposta' }}</mat-label>
+                  <input matInput [(ngModel)]="item.texto" maxlength="2000" />
+                </mat-form-field>
+              </ng-container>
+
+              <ng-container *ngSwitchCase="'editor'">
+                <label class="rich-label">{{ 'Resposta detalhada' }}</label>
+                <ckeditor
+                  [editor]="Editor"
+                  [config]="editorConfig"
+                  [data]="item.texto"
+                  (change)="item.texto = $any($event).editor.getData()"
+                ></ckeditor>
+              </ng-container>
+
+              <ng-container *ngSwitchDefault>
+                <mat-checkbox
+                  [checked]="item.feito"
+                  (change)="onCheckboxChange(item, $event.checked)"
+                  color="primary"
+                >
+                  {{ item.texto }}
+                </mat-checkbox>
+              </ng-container>
+
+              <!-- Resposta condicional: aparece quando o item é marcado -->
+              <div
+                class="resposta-cond"
+                *ngIf="
+                  item.respostaHabilitada &&
+                  (item.tipo === 'radio' || !item.tipo || item.tipo === 'checkbox') &&
+                  item.feito
+                "
+              >
+                <label class="resposta-cond__label" *ngIf="item.respostaLabel">
+                  {{ item.respostaLabel }}
+                </label>
+
+                <mat-form-field
+                  *ngIf="item.respostaTipo !== 'editor'; else editorResp"
+                  appearance="outline"
+                  class="full"
+                >
+                  <mat-label>{{ item.respostaLabel || 'Sua resposta' }}</mat-label>
+                  <textarea
+                    matInput
+                    rows="2"
+                    [(ngModel)]="item.resposta"
+                    [placeholder]="item.respostaPredefinida || ''"
+                    maxlength="2000"
+                  ></textarea>
+                </mat-form-field>
+                <ng-template #editorResp>
+                  <ckeditor
+                    [editor]="Editor"
+                    [config]="editorConfig"
+                    [data]="item.resposta || ''"
+                    (change)="item.resposta = $any($event).editor.getData()"
+                  ></ckeditor>
+                </ng-template>
+              </div>
+
+              <!-- anexos opcionais (já existentes na origem) -->
+              <div class="anexos" *ngIf="item.anexos?.length">
+                <div *ngFor="let a of item.anexos" class="anexo">
+                  <ng-container *ngIf="a.tipo === 'editor'; else obs">
+                    <div class="ck-content" [innerHTML]="a.conteudo"></div>
+                  </ng-container>
+                  <ng-template #obs>
+                    <pre class="anexo-obs">{{ a.conteudo }}</pre>
+                  </ng-template>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <mat-divider></mat-divider>
+
+      <div class="actions">
+        <button mat-raised-button color="primary" [matMenuTriggerFor]="menu">
+          <mat-icon>download</mat-icon>
+          Exportar resposta
+        </button>
+        <mat-menu #menu="matMenu">
+          <button mat-menu-item (click)="exportar('word')">
+            <mat-icon>description</mat-icon>
+            <span>Word (.doc)</span>
+          </button>
+          <button mat-menu-item (click)="exportar('pdf')">
+            <mat-icon>picture_as_pdf</mat-icon>
+            <span>PDF (.pdf)</span>
+          </button>
+          <button mat-menu-item (click)="exportar('excel')">
+            <mat-icon>grid_on</mat-icon>
+            <span>Excel (.xlsx)</span>
+          </button>
+          <button mat-menu-item (click)="exportar('email')">
+            <mat-icon>email</mat-icon>
+            <span>Enviar por e-mail</span>
+          </button>
+        </mat-menu>
+      </div>
+    </mat-card>
+  </ng-container>
+</div>
+
+<ng-template #erroTpl>
+  <div class="page erro">
+    <mat-icon color="warn">error</mat-icon>
+    <h2>{{ erro }}</h2>
+    <p>Verifique se o link recebido está completo.</p>
+  </div>
+</ng-template>
+
+
