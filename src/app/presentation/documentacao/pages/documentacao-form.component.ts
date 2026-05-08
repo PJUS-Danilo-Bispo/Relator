@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import {
   AbstractControl,
   FormArray,
@@ -98,11 +99,12 @@ type BlocoForm = FormGroup<{
     MatButtonToggleModule,
     MatSelectModule,
     MatSnackBarModule,
+    MatProgressSpinnerModule,
   ],
   templateUrl: './documentacao-form.component.html',
   styleUrls: ['./documentacao-form.component.scss'],
 })
-export class DocumentacaoFormComponent implements OnInit {
+export class DocumentacaoFormComponent implements OnInit, OnDestroy {
   Editor: any = ClassicEditor;
 
   editorConfig = editorConfigCompleto;
@@ -110,6 +112,15 @@ export class DocumentacaoFormComponent implements OnInit {
   id?: number;
   carregando = false;
   opcoesColunas = [1, 2, 3, 4, 5, 6];
+
+  /** Intervalo do auto-save em milissegundos (10 minutos). */
+  private static readonly AUTO_SAVE_INTERVAL_MS = 10 * 60 * 1000;
+  /** Estado do indicador de auto-save exibido no canto inferior esquerdo. */
+  autoSaveStatus: 'idle' | 'saving' | 'saved' | 'error' = 'idle';
+  /** Última data/hora de salvamento bem-sucedido (auto ou manual). */
+  ultimoSalvamento: Date | null = null;
+  private autoSaveTimer: ReturnType<typeof setInterval> | null = null;
+  private salvandoEmAndamento = false;
 
   getLayout(blocoIdx: number): LayoutBloco {
     return this.blocos.at(blocoIdx).controls.layout.value;
@@ -188,6 +199,101 @@ export class DocumentacaoFormComponent implements OnInit {
     } else {
       this.adicionarBloco();
     }
+
+    this.iniciarAutoSave();
+  }
+
+  ngOnDestroy(): void {
+    this.pararAutoSave();
+  }
+
+  private iniciarAutoSave(): void {
+    this.pararAutoSave();
+    this.autoSaveTimer = setInterval(
+      () => this.autoSalvar(),
+      DocumentacaoFormComponent.AUTO_SAVE_INTERVAL_MS,
+    );
+  }
+
+  private pararAutoSave(): void {
+    if (this.autoSaveTimer) {
+      clearInterval(this.autoSaveTimer);
+      this.autoSaveTimer = null;
+    }
+  }
+
+  /**
+   * Salvamento automático silencioso (não navega, não exibe snackbar de erro).
+   * Só dispara quando o formulário está válido e foi modificado desde o
+   * último salvamento.
+   */
+  private async autoSalvar(): Promise<void> {
+    if (this.salvandoEmAndamento) return;
+    if (this.form.invalid) return;
+    if (!this.form.dirty) return;
+
+    this.salvandoEmAndamento = true;
+    this.autoSaveStatus = 'saving';
+
+    try {
+      const dto = this.montarDtoAtual();
+      if (this.id) {
+        await this.atualizarUC.execute(this.id, dto);
+      } else {
+        const doc = await this.criarUC.execute(dto);
+        this.id = doc.id;
+      }
+      this.form.markAsPristine();
+      this.ultimoSalvamento = new Date();
+      this.autoSaveStatus = 'saved';
+      // Volta para idle após 3s para limpar o indicador
+      setTimeout(() => {
+        if (this.autoSaveStatus === 'saved') this.autoSaveStatus = 'idle';
+      }, 3000);
+    } catch (err) {
+      console.error('[auto-save] falhou:', err);
+      this.autoSaveStatus = 'error';
+      setTimeout(() => {
+        if (this.autoSaveStatus === 'error') this.autoSaveStatus = 'idle';
+      }, 5000);
+    } finally {
+      this.salvandoEmAndamento = false;
+    }
+  }
+
+  private montarDtoAtual() {
+    const v = this.form.getRawValue();
+    const detalhamento: BlocoDetalhamentoSnapshot[] = v.blocos.map((b) => ({
+      id: b.id,
+      conteudo: b.conteudo ?? '',
+      layout: b.layout,
+      colunas: b.colunas,
+      checklist: b.checklist.map((c) => ({
+        id: c.id,
+        texto: c.texto ?? '',
+        feito: !!c.feito,
+        tipo: c.tipo,
+        anexos: (c.anexos ?? []).map((a) => ({
+          id: a.id,
+          tipo: a.tipo,
+          conteudo: a.conteudo ?? '',
+        })),
+        respostaHabilitada: !!c.respostaHabilitada,
+        respostaTipo: c.respostaTipo,
+        respostaLabel: c.respostaLabel ?? '',
+        respostaPredefinida: c.respostaPredefinida ?? '',
+      })),
+    }));
+
+    return {
+      titulo: v.titulo,
+      observacao: v.observacao,
+      detalhamento,
+      dataInicio: v.dataInicio ?? null,
+      dataFim: v.dataFim ?? null,
+      previsaoHomologacao: v.previsaoHomologacao ?? null,
+      previsaoProducao: v.previsaoProducao ?? null,
+    };
   }
 
   private carregarBlocos(blocos: BlocoDetalhamentoSnapshot[]): void {
@@ -403,51 +509,29 @@ export class DocumentacaoFormComponent implements OnInit {
       return;
     }
 
-    const v = this.form.getRawValue();
-    const detalhamento: BlocoDetalhamentoSnapshot[] = v.blocos.map((b) => ({
-      id: b.id,
-      conteudo: b.conteudo ?? '',
-      layout: b.layout,
-      colunas: b.colunas,
-      checklist: b.checklist.map((c) => ({
-        id: c.id,
-        texto: c.texto ?? '',
-        feito: !!c.feito,
-        tipo: c.tipo,
-        anexos: (c.anexos ?? []).map((a) => ({
-          id: a.id,
-          tipo: a.tipo,
-          conteudo: a.conteudo ?? '',
-        })),
-        respostaHabilitada: !!c.respostaHabilitada,
-        respostaTipo: c.respostaTipo,
-        respostaLabel: c.respostaLabel ?? '',
-        respostaPredefinida: c.respostaPredefinida ?? '',
-      })),
-    }));
+    const dto = this.montarDtoAtual();
 
-    const dto = {
-      titulo: v.titulo,
-      observacao: v.observacao,
-      detalhamento,
-      dataInicio: v.dataInicio ?? null,
-      dataFim: v.dataFim ?? null,
-      previsaoHomologacao: v.previsaoHomologacao ?? null,
-      previsaoProducao: v.previsaoProducao ?? null,
-    };
-
+    this.salvandoEmAndamento = true;
+    this.autoSaveStatus = 'saving';
     try {
       if (this.id) {
         await this.atualizarUC.execute(this.id, dto);
       } else {
-        await this.criarUC.execute(dto);
+        const doc = await this.criarUC.execute(dto);
+        this.id = doc.id;
       }
+      this.form.markAsPristine();
+      this.ultimoSalvamento = new Date();
+      this.autoSaveStatus = 'saved';
       this.snack.open('Documentação salva com sucesso.', 'OK', { duration: 2500 });
       this.router.navigate(['/documentacoes']);
     } catch (err: unknown) {
       console.error(err);
+      this.autoSaveStatus = 'error';
       const msg = err instanceof Error ? err.message : 'Erro ao salvar.';
       this.snack.open(msg, 'OK', { duration: 3500 });
+    } finally {
+      this.salvandoEmAndamento = false;
     }
   }
 

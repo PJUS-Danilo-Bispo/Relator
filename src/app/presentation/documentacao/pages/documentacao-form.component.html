@@ -527,3 +527,34 @@
   </mat-card>
 </div>
 
+<!-- Indicador de auto-save (canto inferior esquerdo) -->
+<div
+  class="autosave-indicator"
+  *ngIf="autoSaveStatus !== 'idle'"
+  [class.autosave-indicator--saving]="autoSaveStatus === 'saving'"
+  [class.autosave-indicator--saved]="autoSaveStatus === 'saved'"
+  [class.autosave-indicator--error]="autoSaveStatus === 'error'"
+  role="status"
+  aria-live="polite"
+>
+  <ng-container [ngSwitch]="autoSaveStatus">
+    <ng-container *ngSwitchCase="'saving'">
+      <mat-spinner diameter="18" strokeWidth="2"></mat-spinner>
+      <span class="autosave-indicator__text">Salvando…</span>
+    </ng-container>
+    <ng-container *ngSwitchCase="'saved'">
+      <mat-icon class="autosave-indicator__icon">check_circle</mat-icon>
+      <span class="autosave-indicator__text">
+        Salvo
+        <small *ngIf="ultimoSalvamento">
+          • {{ ultimoSalvamento | date: 'HH:mm:ss' }}
+        </small>
+      </span>
+    </ng-container>
+    <ng-container *ngSwitchCase="'error'">
+      <mat-icon class="autosave-indicator__icon">error_outline</mat-icon>
+      <span class="autosave-indicator__text">Falha ao salvar</span>
+    </ng-container>
+  </ng-container>
+</div>
+

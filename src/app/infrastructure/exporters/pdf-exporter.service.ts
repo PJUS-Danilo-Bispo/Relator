@@ -17,7 +17,8 @@ export class PdfExporterService extends PdfExporter {
     const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    const margin = 40;
+    // Margem interna da página (≈ 1,97cm em cada lado).
+    const margin = 56;
     const contentWidth = pageWidth - margin * 2;
 
     let y = margin + 10;
@@ -60,10 +61,12 @@ export class PdfExporterService extends PdfExporter {
     if (doc.respondente) {
       const cpfFmt = formatarCpfTexto(doc.respondente.cpf);
       pdf.setFont('helvetica', 'bold').text('Respondido por:', margin, y);
-      pdf
-        .setFont('helvetica', 'normal')
-        .text(`${doc.respondente.nome} — CPF: ${cpfFmt}`, margin + 95, y);
-      y += 14;
+      const respLinhas = pdf.splitTextToSize(
+        `${doc.respondente.nome} — CPF: ${cpfFmt}`,
+        contentWidth - 95,
+      );
+      pdf.setFont('helvetica', 'normal').text(respLinhas, margin + 95, y);
+      y += respLinhas.length * 14;
     }
 
     const obsLinhas = pdf.splitTextToSize(
@@ -100,6 +103,9 @@ export class PdfExporterService extends PdfExporter {
     container.style.left = '-99999px';
     container.style.top = '0';
     container.style.width = `${contentWidth}px`;
+    container.style.maxWidth = `${contentWidth}px`;
+    container.style.boxSizing = 'border-box';
+    container.style.overflow = 'hidden';
     container.style.padding = '0';
     container.style.margin = '0';
     container.style.background = '#ffffff';
@@ -107,7 +113,44 @@ export class PdfExporterService extends PdfExporter {
     container.style.fontFamily = 'Helvetica, Arial, sans-serif';
     container.style.fontSize = '12px';
     container.style.lineHeight = '1.4';
-    container.innerHTML = `<div class="ck-content">${html}</div>`;
+    // Reset que evita que palavras longas, URLs, tabelas ou imagens
+    // estourem a largura do container (e, consequentemente, o PDF).
+    container.innerHTML = `
+      <style>
+        .pdf-export, .pdf-export * {
+          box-sizing: border-box;
+          max-width: 100% !important;
+          word-break: break-word;
+          overflow-wrap: anywhere;
+        }
+        .pdf-export img,
+        .pdf-export video,
+        .pdf-export canvas,
+        .pdf-export svg {
+          max-width: 100% !important;
+          height: auto !important;
+        }
+        .pdf-export table {
+          width: 100% !important;
+          table-layout: fixed;
+          border-collapse: collapse;
+        }
+        .pdf-export td,
+        .pdf-export th {
+          word-break: break-word;
+          overflow-wrap: anywhere;
+          padding: 4px 6px;
+          border: 1px solid #ccc;
+          vertical-align: top;
+        }
+        .pdf-export pre,
+        .pdf-export code {
+          white-space: pre-wrap !important;
+          word-break: break-word;
+        }
+      </style>
+      <div class="pdf-export ck-content">${html}</div>
+    `;
     document.body.appendChild(container);
 
     try {
@@ -119,6 +162,7 @@ export class PdfExporterService extends PdfExporter {
         scale: 2,
         useCORS: true,
         logging: false,
+        width: contentWidth,
         windowWidth: contentWidth,
       });
 
@@ -134,10 +178,58 @@ export class PdfExporterService extends PdfExporter {
       const pageHeightPx = remaining * pxPerPt;
       const fullPageHeightPx = (pageHeight - margin * 2) * pxPerPt;
 
+      // Lê os pixels do canvas uma única vez para detectar linhas em branco
+      // entre linhas de texto e evitar cortar letras ao meio entre páginas.
+      const fullCtx = canvas.getContext('2d', { willReadFrequently: true })!;
+      const fullPixels = fullCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+      /**
+       * Procura, a partir de `desejado` (em px) subindo até `min` (em px),
+       * uma linha horizontal "em branco" (sem conteúdo desenhado).
+       * Retorna a primeira encontrada ou o `desejado` original (sem ajuste)
+       * caso nenhuma linha em branco seja achada — evita travar a paginação.
+       */
+      const acharCorteSeguro = (
+        offsetY: number,
+        desejado: number,
+        min: number,
+      ): number => {
+        const limiteBaixo = Math.max(min, 1);
+        // Não força corte se a fatia restante já cabe inteira.
+        if (offsetY + desejado >= canvas.height) return canvas.height - offsetY;
+
+        const w = canvas.width;
+        for (let alt = desejado; alt >= limiteBaixo; alt--) {
+          const linhaY = offsetY + alt - 1;
+          if (linhaY < 0 || linhaY >= canvas.height) continue;
+          const inicio = linhaY * w * 4;
+          let limpa = true;
+          // Considera "limpa" se todos os pixels forem quase brancos.
+          // (R+G+B > 750 ≈ #FAFAFA ou mais claro)
+          for (let x = 0; x < w; x++) {
+            const i = inicio + x * 4;
+            const soma = fullPixels[i] + fullPixels[i + 1] + fullPixels[i + 2];
+            if (soma < 750) {
+              limpa = false;
+              break;
+            }
+          }
+          if (limpa) return alt;
+        }
+        // Fallback: usa o tamanho desejado (corte cego — raro).
+        return desejado;
+      };
+
       // Desenha primeira fatia
+      const minPrimeiraFatia = Math.min(50, canvas.height);
+      const altPrimeiraFatia = acharCorteSeguro(
+        0,
+        Math.min(pageHeightPx, canvas.height),
+        Math.min(minPrimeiraFatia, pageHeightPx),
+      );
       const slice1 = document.createElement('canvas');
       slice1.width = canvas.width;
-      slice1.height = Math.min(pageHeightPx, canvas.height);
+      slice1.height = altPrimeiraFatia;
       const ctx1 = slice1.getContext('2d')!;
       ctx1.fillStyle = '#ffffff';
       ctx1.fillRect(0, 0, slice1.width, slice1.height);
@@ -155,9 +247,16 @@ export class PdfExporterService extends PdfExporter {
       // Demais páginas
       while (renderedHeight < canvas.height) {
         pdf.addPage();
+        const restante = canvas.height - renderedHeight;
+        const desejado = Math.min(fullPageHeightPx, restante);
+        const altura = acharCorteSeguro(
+          renderedHeight,
+          desejado,
+          Math.min(50, desejado),
+        );
         const slice = document.createElement('canvas');
         slice.width = canvas.width;
-        slice.height = Math.min(fullPageHeightPx, canvas.height - renderedHeight);
+        slice.height = altura;
         const ctx = slice.getContext('2d')!;
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, slice.width, slice.height);
